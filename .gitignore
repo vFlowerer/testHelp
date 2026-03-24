@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+
+# Local database & env (do not commit secrets)
+*.sqlite3
+.env
+.env.local
+.env.*.local
+
+# Node
+frontend/node_modules/
+node_modules/
+
+# Frontend build (Netlify can rebuild from frontend/)
+static/spa/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

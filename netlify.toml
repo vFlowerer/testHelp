@@ -1,0 +1,9 @@
+# Netlify 只部署「前端静态文件」；Flask 后端需另行托管（见 部署说明-Netlify与后端.md）
+[build]
+  command = "cd frontend && npm ci && npm run build"
+  publish = "static/spa"
+
+[build.environment]
+  NODE_VERSION = "20"
+  # 在 Netlify 控制台 Site settings → Environment variables 里设置 VITE_API_BASE_URL
+  # 例如：https://你的后端.onrender.com（不要末尾斜杠）

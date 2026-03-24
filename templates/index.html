@@ -1,0 +1,2199 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>教师助手</title>
+
+    <!-- Element Plus（CDN 版） -->
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css" />
+
+    <style>
+      /* 蓝白简约配色 */
+      :root {
+        --brand: #2563eb;
+        --brand-light: #3b82f6;
+        --brand-hover: #1d4ed8;
+        --bg: #f8fafc;
+        --bg-card: #ffffff;
+        --border: #e2e8f0;
+        --muted: #64748b;
+        --text: #0f172a;
+      }
+
+      /* Element Plus 主色覆盖（蓝白简约） */
+      .el-button--primary { --el-button-bg-color: var(--brand); --el-button-border-color: var(--brand); }
+      .el-button--primary:hover { --el-button-bg-color: var(--brand-hover); --el-button-border-color: var(--brand-hover); }
+      .el-menu-item.is-active { color: var(--brand); background: #eff6ff !important; }
+      .el-menu-item:hover { background: #f8fafc; }
+      .el-input__wrapper { box-shadow: 0 0 0 1px var(--border) inset; border-radius: 6px; }
+      .el-input__wrapper:hover { box-shadow: 0 0 0 1px #94a3b8 inset; }
+      .el-input__wrapper.is-focus { box-shadow: 0 0 0 2px var(--brand) inset; }
+      .el-table { --el-table-border-color: var(--border); --el-table-header-bg-color: #f8fafc; }
+      .el-dialog__header { border-bottom: 1px solid var(--border); padding: 16px 20px; }
+      .el-dialog__title, .el-dialog__headerbtn { color: var(--text); }
+      .el-tag--info { --el-tag-bg-color: #f1f5f9; --el-tag-border-color: var(--border); --el-tag-text-color: var(--muted); }
+
+      html, body { height: 100%; margin: 0; }
+      body {
+        background: var(--bg);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        color: var(--text);
+      }
+
+      .wrap {
+        min-height: 100%;
+        display: grid;
+        place-items: center;
+        padding: 28px 16px;
+      }
+
+      .auth-card {
+        width: 400px;
+        max-width: 92vw;
+        border-radius: 12px;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        overflow: hidden;
+      }
+
+      .card-head {
+        background: var(--brand);
+        color: #fff;
+        padding: 24px 20px;
+        text-align: center;
+      }
+      .card-head .title { font-size: 24px; font-weight: 600; }
+      .card-head .sub { margin-top: 4px; font-size: 13px; opacity: 0.9; }
+
+      .card-body { padding: 20px 24px; }
+
+      .primary-btn {
+        width: 100%;
+        height: 42px;
+        font-weight: 500;
+        background: var(--brand);
+        border: none;
+        color: #fff;
+        border-radius: 8px;
+      }
+      .primary-btn:hover { background: var(--brand-hover); }
+
+      .foot { margin-top: 12px; text-align: center; font-size: 13px; color: var(--muted); }
+      .foot a { color: var(--brand); text-decoration: none; }
+      .foot a:hover { text-decoration: underline; }
+
+      .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .muted { color: var(--muted); }
+
+      /* 主布局 */
+      .app-shell {
+        height: 100vh;
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        background: var(--bg);
+      }
+      .side {
+        background: var(--bg-card);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+      }
+      .side-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 20px 16px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .side-brand .dot {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: var(--brand);
+      }
+      .side-menu {
+        padding: 8px 12px;
+        flex: 1;
+        overflow: auto;
+      }
+      .side-menu .el-menu { border: none; }
+      .side-menu .el-menu-item { border-radius: 8px; margin: 2px 0; }
+      .side-footer {
+        padding: 12px 12px 16px;
+        border-top: 1px solid var(--border);
+      }
+
+      .main { display: grid; grid-template-rows: 52px 1fr; min-width: 0; }
+      .topbar {
+        background: var(--bg-card);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 20px;
+      }
+      .topbar .page-title { font-weight: 600; font-size: 16px; color: var(--text); }
+
+      .content { padding: 20px; overflow: auto; }
+
+      .card {
+        background: var(--bg-card);
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        transition: box-shadow 0.25s ease, transform 0.2s ease;
+      }
+      .card-pad { padding: 18px 20px; }
+      .card-hover:hover { box-shadow: 0 4px 16px rgba(37, 99, 235, 0.12); transform: translateY(-1px); }
+      .table-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+      .table-actions .seg { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .table-actions .tool-row { display: flex; gap: 8px; margin-left: auto; }
+      .el-table .el-table__row { transition: background 0.2s ease; }
+
+      .stat-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+      }
+      .stat-row .card { transition: box-shadow 0.2s; }
+      .stat-row .card:hover { box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08); }
+
+      @media (max-width: 1024px) {
+        .app-shell { grid-template-columns: 72px 1fr; }
+        .side-brand .name { display: none; }
+      }
+      @media (max-width: 900px) {
+        .stat-row { grid-template-columns: repeat(2, 1fr); }
+      }
+
+      .tool-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+      .table-actions {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      .seg { display: flex; gap: 8px; align-items: center; }
+
+      /* 学生管理：卡片与动效 */
+      .student-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 14px;
+      }
+      .student-card {
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .student-card-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .student-avatar {
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, var(--brand-light) 0%, var(--brand) 100%);
+        color: #fff;
+        font-weight: 700;
+        font-size: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .student-card-title {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .student-name { font-weight: 700; font-size: 15px; color: var(--text); }
+      .student-card-body {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 13px;
+      }
+      .student-card-body .label { color: var(--muted); margin-right: 6px; min-width: 56px; display: inline-block; }
+      .student-card-footer {
+        display: flex;
+        gap: 8px;
+        margin-top: auto;
+        padding-top: 10px;
+        border-top: 1px dashed var(--border);
+      }
+      .stagger-move, .stagger-enter-active, .stagger-leave-active { transition: all 0.3s ease; }
+      .stagger-enter-from, .stagger-leave-to { opacity: 0; transform: translateY(10px); }
+      .stagger-leave-active { position: absolute; }
+      .toolbar-divider { height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent); margin: 12px 0; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <!-- Vue3（CDN 版） -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <!-- Element Plus（CDN 版） -->
+    <script src="https://unpkg.com/element-plus/dist/index.full.min.js"></script>
+    <!-- Element Plus 图标（可选，但输入框前缀图标更贴近原型） -->
+    <script src="https://unpkg.com/@element-plus/icons-vue"></script>
+    <!-- Axios -->
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <!-- Vue Router（CDN 版） -->
+    <script src="https://unpkg.com/vue-router@4/dist/vue-router.global.prod.js"></script>
+    <!-- Chart.js（用于仪表盘/成绩图表） -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- vis-network（知识图谱力导向图） -->
+    <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+
+    {% raw %}
+    <script>
+      const { createApp, reactive, ref, computed, onMounted, watch, TransitionGroup } = Vue;
+      const { createRouter, createWebHashHistory } = VueRouter;
+
+      // 统一的中文错误提示
+      function apiErrorMessage(err) {
+        const backendMsg = err?.response?.data?.message;
+        if (backendMsg) return String(backendMsg);
+        const raw = String(err?.message || "");
+        const status = err?.response?.status;
+        const map = {
+          "Network Error": "网络连接失败，请检查网络后重试",
+          "timeout": "请求超时，请稍后重试",
+          "timeout of": "请求超时，请稍后重试",
+        };
+        for (const [k, v] of Object.entries(map)) {
+          if (raw.includes(k)) return v;
+        }
+        if (status === 401) return "未登录或登录已过期，请重新登录";
+        if (status === 403) return "没有操作权限";
+        if (status === 404) return "请求的资源不存在";
+        if (status >= 500) return "服务器繁忙，请稍后重试";
+        return raw || "请求失败，请稍后重试";
+      }
+
+      const TOKEN_KEY = "teacher_assistant_token";
+      const REMEMBER_KEY = "teacher_assistant_remember";
+
+      function setToken(token) {
+        localStorage.setItem(TOKEN_KEY, token);
+      }
+      function getToken() {
+        return localStorage.getItem(TOKEN_KEY) || "";
+      }
+      function clearToken() {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(REMEMBER_KEY);
+      }
+
+      axios.defaults.baseURL = "";
+      axios.interceptors.request.use((config) => {
+        const token = getToken();
+        if (token) {
+          config.headers = config.headers || {};
+          config.headers["Authorization"] = "Bearer " + token;
+        }
+        return config;
+      });
+
+      /** 带认证的下载（Excel 模板/导出需 Bearer token，a.href 无法携带） */
+      async function downloadByUrl(url, defaultFilename) {
+        try {
+          const res = await axios.get(url, { responseType: "blob" });
+          if (res.status < 200 || res.status >= 300) {
+            const text = await res.data.text();
+            let msg = "下载失败";
+            try { const j = JSON.parse(text); msg = j.message || msg; } catch (_) {}
+            ElementPlus.ElMessage.error(msg);
+            return;
+          }
+          const blob = res.data;
+          let filename = defaultFilename || "download";
+          if (!defaultFilename) {
+            const cd = res.headers["content-disposition"] || "";
+            const m = cd.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+            if (m && m[1]) filename = decodeURIComponent(m[1].replace(/['"]/g, "").trim());
+          }
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 200);
+        } catch (err) {
+          ElementPlus.ElMessage.error(apiErrorMessage(err));
+        }
+      }
+
+      const AuthView = {
+        setup() {
+          const mode = ref("login"); // login | register | reset
+          const loading = ref(false);
+
+          const meta = reactive({ subjects: [], grades: [] });
+          const loginFormRef = ref();
+          const registerFormRef = ref();
+
+          const loginForm = reactive({ username: "", password: "", remember: false });
+          const registerForm = reactive({
+            username: "",
+            password: "",
+            email: "",
+            phone: "",
+            subject: "",
+            grade: "",
+            bio: "",
+          });
+
+          const resetFormRef = ref();
+          const resetMode = ref("request"); // request | confirm
+          const resetForm = reactive({ account: "", code: "", new_password: "" });
+          const demoCode = ref("");
+
+          const headSubtitle = computed(() => {
+            if (mode.value === "login") return "欢迎回来，请登录您的账号";
+            if (mode.value === "register") return "立即注册，开启数字化教学";
+            return "通过手机号或邮箱重置密码";
+          });
+
+          const loginRules = {
+            username: [{ required: true, message: "请输入用户名", trigger: "blur" }],
+            password: [{ required: true, message: "请输入密码", trigger: "blur" }],
+          };
+
+          const registerRules = {
+            username: [
+              { required: true, message: "请输入用户名", trigger: "blur" },
+              { min: 2, message: "用户名至少 2 个字符", trigger: "blur" },
+            ],
+            password: [
+              { required: true, message: "请输入密码", trigger: "blur" },
+              { min: 6, message: "密码至少 6 位", trigger: "blur" },
+            ],
+            email: [
+              { required: true, message: "请输入邮箱", trigger: "blur" },
+              {
+                validator: (_, v, cb) => {
+                  if (!v) return cb();
+                  if (String(v).includes("@")) return cb();
+                  cb(new Error("请在电子邮件地址中包含“@”"));
+                },
+                trigger: "blur",
+              },
+            ],
+            phone: [
+              { required: true, message: "请输入手机号", trigger: "blur" },
+              {
+                pattern: /^1\d{10}$/,
+                message: "请输入正确的手机号（11 位，以 1 开头）",
+                trigger: "blur",
+              },
+            ],
+            subject: [{ required: true, message: "请选择任教科目", trigger: "change" }],
+            grade: [{ required: true, message: "请选择年级", trigger: "change" }],
+          };
+
+          const resetRules = {
+            account: [{ required: true, message: "请输入手机号或邮箱", trigger: "blur" }],
+            code: [{ required: true, message: "请输入验证码", trigger: "blur" }],
+            new_password: [
+              { required: true, message: "请输入新密码", trigger: "blur" },
+              { min: 6, message: "新密码至少 6 位", trigger: "blur" },
+            ],
+          };
+
+          async function loadMeta() {
+            const res = await axios.get("/api/meta");
+            meta.subjects = res.data.data.subjects || [];
+            meta.grades = res.data.data.grades || [];
+          }
+
+          async function submitLogin() {
+            await loginFormRef.value.validate();
+            loading.value = true;
+            try {
+              const res = await axios.post("/api/auth/login", {
+                username: loginForm.username,
+                password: loginForm.password,
+                remember: !!loginForm.remember,
+              });
+              const data = res.data.data;
+              setToken(data.token);
+              localStorage.setItem(REMEMBER_KEY, loginForm.remember ? "1" : "0");
+              ElementPlus.ElMessage.success("登录成功");
+              router.replace({ name: "dashboard" });
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+          }
+
+          async function submitRegister() {
+            await registerFormRef.value.validate();
+            loading.value = true;
+            try {
+              await axios.post("/api/auth/register", { ...registerForm });
+              ElementPlus.ElMessage.success("注册成功，请登录");
+              mode.value = "login";
+              loginForm.username = registerForm.username;
+              loginForm.password = "";
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+          }
+
+          async function requestResetCode() {
+            loading.value = true;
+            try {
+              const res = await axios.post("/api/account/password/reset/request", { account: resetForm.account });
+              demoCode.value = res.data.data.code || "";
+              resetMode.value = "confirm";
+              ElementPlus.ElMessage.success("验证码已发送（演示环境直接返回）");
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+          }
+
+          async function confirmReset() {
+            await resetFormRef.value.validate();
+            loading.value = true;
+            try {
+              await axios.post("/api/account/password/reset/confirm", { ...resetForm });
+              ElementPlus.ElMessage.success("重置成功，请登录");
+              mode.value = "login";
+              resetMode.value = "request";
+              resetForm.code = "";
+              resetForm.new_password = "";
+              demoCode.value = "";
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+          }
+
+          function goRegister() {
+            mode.value = "register";
+          }
+          function goLogin() {
+            mode.value = "login";
+          }
+          function goReset() {
+            mode.value = "reset";
+            resetMode.value = "request";
+          }
+
+          onMounted(loadMeta);
+
+          return {
+            mode,
+            loading,
+            meta,
+            loginFormRef,
+            registerFormRef,
+            loginForm,
+            registerForm,
+            loginRules,
+            registerRules,
+            resetFormRef,
+            resetMode,
+            resetForm,
+            resetRules,
+            demoCode,
+            headSubtitle,
+            submitLogin,
+            submitRegister,
+            goRegister,
+            goLogin,
+            goReset,
+            requestResetCode,
+            confirmReset,
+          };
+        },
+        template: `
+          <div class="wrap">
+            <div class="auth-card">
+              <div class="card-head">
+                <div class="title">教师助手</div>
+                <div class="sub">{{ headSubtitle }}</div>
+              </div>
+              <div class="card-body">
+                <el-form
+                  v-if="mode === 'login'"
+                  ref="loginFormRef"
+                  :model="loginForm"
+                  :rules="loginRules"
+                  label-position="top"
+                  @submit.prevent
+                >
+                  <el-form-item prop="username">
+                    <el-input v-model="loginForm.username" placeholder="用户名" clearable />
+                  </el-form-item>
+                  <el-form-item prop="password">
+                    <el-input v-model="loginForm.password" placeholder="密码" show-password />
+                  </el-form-item>
+                  <div class="table-actions" style="margin:-6px 0 10px;">
+                    <el-checkbox v-model="loginForm.remember">记住我</el-checkbox>
+                    <el-link type="primary" :underline="false" @click="goReset">忘记密码？</el-link>
+                  </div>
+                  <el-button
+                    class="primary-btn"
+                    type="primary"
+                    :loading="loading"
+                    @click="submitLogin"
+                  >登录</el-button>
+                  <div class="foot">
+                    还没有账号？ <a href="javascript:;" @click="goRegister">立即注册</a>
+                  </div>
+                </el-form>
+
+                <el-form
+                  v-else-if="mode === 'register'"
+                  ref="registerFormRef"
+                  :model="registerForm"
+                  :rules="registerRules"
+                  label-position="top"
+                  @submit.prevent
+                >
+                  <el-form-item prop="username">
+                    <el-input v-model="registerForm.username" placeholder="用户名" clearable />
+                  </el-form-item>
+                  <el-form-item prop="password">
+                    <el-input v-model="registerForm.password" placeholder="密码" show-password />
+                  </el-form-item>
+                  <el-form-item prop="email">
+                    <el-input v-model="registerForm.email" placeholder="邮箱" clearable />
+                  </el-form-item>
+                  <el-form-item prop="phone">
+                    <el-input v-model="registerForm.phone" placeholder="手机号" clearable />
+                  </el-form-item>
+
+                  <div class="grid-2">
+                    <el-form-item prop="subject">
+                      <el-select v-model="registerForm.subject" placeholder="任教科目" filterable clearable>
+                        <el-option v-for="s in meta.subjects" :key="s" :label="s" :value="s" />
+                      </el-select>
+                    </el-form-item>
+                    <el-form-item prop="grade">
+                      <el-select v-model="registerForm.grade" placeholder="年级" filterable clearable>
+                        <el-option v-for="g in meta.grades" :key="g" :label="g" :value="g" />
+                      </el-select>
+                    </el-form-item>
+                  </div>
+
+                  <el-form-item>
+                    <el-input v-model="registerForm.bio" type="textarea" :rows="2" placeholder="个人简介（可选）" />
+                  </el-form-item>
+
+                  <el-button
+                    class="primary-btn"
+                    type="primary"
+                    :loading="loading"
+                    @click="submitRegister"
+                  >注册</el-button>
+                  <div class="foot">
+                    已有账号？ <a href="javascript:;" @click="goLogin">立即登录</a>
+                  </div>
+                </el-form>
+
+                <div v-else>
+                  <el-form v-if="resetMode === 'request'" label-position="top" @submit.prevent>
+                    <el-form-item label="手机号或邮箱">
+                      <el-input v-model="resetForm.account" placeholder="请输入手机号或邮箱" clearable />
+                    </el-form-item>
+                    <el-button
+                      class="primary-btn"
+                      type="primary"
+                      :loading="loading"
+                      @click="requestResetCode"
+                    >获取验证码</el-button>
+                    <div class="foot">
+                      想起来了？ <a href="javascript:;" @click="goLogin">返回登录</a>
+                    </div>
+                  </el-form>
+
+                  <el-form
+                    v-else
+                    ref="resetFormRef"
+                    :model="resetForm"
+                    :rules="resetRules"
+                    label-position="top"
+                    @submit.prevent
+                  >
+                    <el-alert
+                      v-if="demoCode"
+                      type="info"
+                      show-icon
+                      :closable="false"
+                      style="margin-bottom:10px;"
+                      title="演示环境：验证码会直接返回（生产环境请接入短信/邮箱网关）"
+                    >
+                      <template #default>本次验证码：<b>{{ demoCode }}</b></template>
+                    </el-alert>
+                    <el-form-item label="手机号或邮箱" prop="account">
+                      <el-input v-model="resetForm.account" placeholder="请输入手机号或邮箱" clearable />
+                    </el-form-item>
+                    <el-form-item label="验证码" prop="code">
+                      <el-input v-model="resetForm.code" placeholder="请输入验证码" clearable />
+                    </el-form-item>
+                    <el-form-item label="新密码" prop="new_password">
+                      <el-input v-model="resetForm.new_password" placeholder="请输入新密码" show-password />
+                    </el-form-item>
+                    <el-button
+                      class="primary-btn"
+                      type="primary"
+                      :loading="loading"
+                      @click="confirmReset"
+                    >重置密码</el-button>
+                    <div class="foot">
+                      <a href="javascript:;" @click="goLogin">返回登录</a>
+                    </div>
+                  </el-form>
+                </div>
+              </div>
+            </div>
+          </div>
+        `,
+      };
+
+      const DashboardView = {
+        setup() {
+          const loading = ref(false);
+          const summary = reactive({
+            student_count: 0,
+            today_attendance_rate: 0,
+            today_abnormal_count: 0,
+            todo_pending: 0,
+            score_count: 0,
+          });
+          const trendPeriod = ref("week");
+          const attendanceSeries = ref([]);
+          const chartRef = ref(null);
+          let chart = null;
+
+          async function load() {
+            loading.value = true;
+            try {
+              const r = await axios.get("/api/dashboard/summary");
+              Object.assign(summary, r.data.data);
+              const s = await axios.get("/api/attendance/stats", { params: { period: trendPeriod.value } });
+              attendanceSeries.value = s.data.data.series || [];
+              renderChart();
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+          }
+
+          function renderChart() {
+            const el = chartRef.value;
+            if (!el) return;
+            const labels = attendanceSeries.value.map((x) => x.day.slice(5));
+            const data = attendanceSeries.value.map((x) => x.rate);
+            if (chart) chart.destroy();
+            chart = new Chart(el, {
+              type: "line",
+              data: {
+                labels,
+                datasets: [
+                  {
+                    label: "出勤率(%)",
+                    data,
+                    borderColor: "#2563eb",
+                    backgroundColor: "rgba(37, 99, 235, 0.12)",
+                    tension: 0.35,
+                    fill: true,
+                    pointRadius: 3,
+                  },
+                ],
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { suggestedMin: 0, suggestedMax: 100, ticks: { callback: (v) => v + "%" } } },
+              },
+            });
+          }
+
+          watch(trendPeriod, load);
+          onMounted(load);
+          return { loading, summary, trendPeriod, chartRef };
+        },
+        template: `
+          <div class="stat-row">
+            <div class="card card-pad">
+              <div class="muted">学生总数</div>
+              <div style="font-size:28px;font-weight:900;margin-top:6px;">{{ summary.student_count }}</div>
+            </div>
+            <div class="card card-pad">
+              <div class="muted">今日出勤率</div>
+              <div style="font-size:28px;font-weight:900;margin-top:6px;">{{ summary.today_attendance_rate }}%</div>
+            </div>
+            <div class="card card-pad">
+              <div class="muted">今日异常</div>
+              <div style="font-size:28px;font-weight:900;margin-top:6px;">{{ summary.today_abnormal_count }}</div>
+            </div>
+            <div class="card card-pad">
+              <div class="muted">待办提醒</div>
+              <div style="font-size:28px;font-weight:900;margin-top:6px;">{{ summary.todo_pending }}</div>
+            </div>
+          </div>
+
+          <div style="height:12px;"></div>
+
+          <div style="display:grid;grid-template-columns: 2fr 1fr;gap:12px;">
+            <div class="card card-pad">
+              <div class="table-actions">
+                <div style="font-weight:800;">考勤趋势</div>
+                <el-select v-model="trendPeriod" size="small" style="width:120px;">
+                  <el-option label="最近一周" value="week" />
+                  <el-option label="最近一月" value="month" />
+                  <el-option label="今日" value="day" />
+                </el-select>
+              </div>
+              <div style="height:260px;margin-top:8px;">
+                <canvas ref="chartRef"></canvas>
+              </div>
+            </div>
+            <div class="card card-pad">
+              <div style="font-weight:800;">待办提醒</div>
+              <div class="muted" style="margin-top:10px;">暂无待办可用时，可在“日历代办”创建。</div>
+              <div style="height:10px;"></div>
+              <el-button type="primary" @click="$router.push({name:'todos'})">去创建待办</el-button>
+            </div>
+          </div>
+        `,
+      };
+
+      const StudentsView = {
+        setup() {
+          const loading = ref(false);
+          const q = ref("");
+          const gender = ref("");
+          const groupId = ref("");
+          const groups = ref([]);
+          const viewMode = ref("table");
+          const items = ref([]);
+          const selection = ref([]);
+
+          const dialogVisible = ref(false);
+          const dialogMode = ref("create");
+          const formRef = ref();
+          const form = reactive({
+            id: null,
+            name: "",
+            student_no: "",
+            gender: "未知",
+            contact: "",
+            parent_name: "",
+            parent_phone: "",
+            group_id: "",
+          });
+          const rules = {
+            name: [{ required: true, message: "请输入学生姓名", trigger: "blur" }],
+            student_no: [{ required: true, message: "请输入学号", trigger: "blur" }],
+            group_id: [{ required: true, message: "请选择班级", trigger: "change" }],
+          };
+
+          const classDialogVisible = ref(false);
+          const newClassName = ref("");
+          async function createClass() {
+            const name = newClassName.value.trim();
+            if (!name) {
+              ElementPlus.ElMessage.warning("请输入班级名称");
+              return;
+            }
+            try {
+              await axios.post("/api/student-groups", { name });
+              ElementPlus.ElMessage.success("创建成功");
+              classDialogVisible.value = false;
+              newClassName.value = "";
+              await loadGroups();
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            }
+          }
+          async function loadGroups() {
+            const r = await axios.get("/api/student-groups");
+            groups.value = r.data.data.items || [];
+          }
+          async function load() {
+            loading.value = true;
+            try {
+              await loadGroups();
+              const r = await axios.get("/api/students", {
+                params: { q: q.value || undefined, gender: gender.value || undefined, group_id: groupId.value || undefined },
+              });
+              items.value = r.data.data.items || [];
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+          }
+
+          function openCreate() {
+            dialogMode.value = "create";
+            Object.assign(form, {
+              id: null,
+              name: "",
+              student_no: "",
+              gender: "未知",
+              contact: "",
+              parent_name: "",
+              parent_phone: "",
+              group_id: null,
+            });
+            dialogVisible.value = true;
+          }
+          function openEdit(row) {
+            dialogMode.value = "edit";
+            Object.assign(form, {
+              id: row.id,
+              name: row.name,
+              student_no: row.student_no,
+              gender: row.gender,
+              contact: row.contact,
+              parent_name: row.parent_name,
+              parent_phone: row.parent_phone,
+              group_id: row.group_id,
+            });
+            dialogVisible.value = true;
+          }
+          async function submit() {
+            await formRef.value.validate();
+            loading.value = true;
+            try {
+              if (dialogMode.value === "create") await axios.post("/api/students", { ...form });
+              else await axios.put("/api/students/" + form.id, { ...form });
+              ElementPlus.ElMessage.success("保存成功");
+              dialogVisible.value = false;
+              await load();
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+          }
+          async function remove(row) {
+            await ElementPlus.ElMessageBox.confirm("确认删除该学生？", "二次确认", {
+              type: "warning",
+              confirmButtonText: "删除",
+              cancelButtonText: "取消",
+            });
+            await axios.delete("/api/students/" + row.id);
+            ElementPlus.ElMessage.success("删除成功");
+            await load();
+          }
+          async function batchRemove() {
+            if (!selection.value.length) return;
+            await ElementPlus.ElMessageBox.confirm(`确认删除选中的 ${selection.value.length} 名学生？`, "二次确认", {
+              type: "warning",
+              confirmButtonText: "删除",
+              cancelButtonText: "取消",
+            });
+            await axios.post("/api/students/batch-delete", { ids: selection.value.map((x) => x.id) });
+            ElementPlus.ElMessage.success("批量删除成功");
+            selection.value = [];
+            await load();
+          }
+
+          async function downloadTemplate() {
+            await downloadByUrl("/api/students/template", "学生管理模板.xlsx");
+          }
+          async function exportExcel() {
+            await downloadByUrl("/api/students/export", "学生信息导出.xlsx");
+          }
+          async function importExcel(file) {
+            const fd = new FormData();
+            fd.append("file", file);
+            loading.value = true;
+            try {
+              const r = await axios.post("/api/students/import", fd, { headers: { "Content-Type": "multipart/form-data" } });
+              const data = r.data.data;
+              const msg = `导入完成：新增 ${data.created} 条，跳过 ${data.skipped} 条`;
+              if (data.errors && data.errors.length) ElementPlus.ElMessage.warning(msg + `（有 ${data.errors.length} 条错误）`);
+              else ElementPlus.ElMessage.success(msg);
+              await load();
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+            return false;
+          }
+
+          onMounted(load);
+          return {
+            loading,
+            q,
+            gender,
+            groupId,
+            groups,
+            classDialogVisible,
+            newClassName,
+            createClass,
+            viewMode,
+            items,
+            selection,
+            dialogVisible,
+            dialogMode,
+            formRef,
+            form,
+            rules,
+            load,
+            openCreate,
+            openEdit,
+            submit,
+            remove,
+            batchRemove,
+            downloadTemplate,
+            exportExcel,
+            importExcel,
+          };
+        },
+        template: `
+          <div class="card card-pad">
+            <div class="table-actions">
+              <div class="seg" style="min-width:260px;flex:1;">
+                <el-input v-model="q" placeholder="搜索姓名、学号…" clearable @keyup.enter="load" style="max-width:380px;" />
+                <el-select v-model="gender" placeholder="性别" clearable style="width:120px;">
+                  <el-option label="男" value="男" />
+                  <el-option label="女" value="女" />
+                  <el-option label="未知" value="未知" />
+                </el-select>
+                <el-select v-model="groupId" placeholder="按班级筛选" clearable style="width:140px;">
+                  <el-option v-for="g in groups" :key="g.id" :label="g.name" :value="String(g.id)" />
+                </el-select>
+                <el-button type="primary" plain @click="load">查询</el-button>
+              </div>
+              <div class="tool-row">
+                <el-dropdown>
+                  <el-button>Excel 操作<el-icon class="el-icon--right"><arrow-down /></el-icon></el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item @click="downloadTemplate">下载模板</el-dropdown-item>
+                      <el-dropdown-item @click="exportExcel">导出学生数据</el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+                <el-upload :show-file-list="false" :before-upload="importExcel" accept=".xlsx">
+                  <el-button>批量导入</el-button>
+                </el-upload>
+                <el-button @click="classDialogVisible=true">新建班级</el-button>
+                <el-button type="primary" @click="openCreate">添加学生</el-button>
+              </div>
+            </div>
+
+            <div class="toolbar-divider"></div>
+            <div class="table-actions view-toolbar">
+              <div class="seg">
+                <el-segmented v-model="viewMode" :options="[{label:'列表',value:'table'},{label:'卡片',value:'card'}]" />
+                <el-button type="danger" :disabled="selection.length===0" @click="batchRemove">批量删除</el-button>
+              </div>
+              <div class="muted">支持单个录入与 Excel 批量导入</div>
+            </div>
+
+            <div style="height:10px;"></div>
+            <el-table v-if="viewMode==='table'" :data="items" v-loading="loading" border empty-text="暂无数据" @selection-change="selection=$event">
+              <el-table-column type="selection" width="48" />
+              <el-table-column prop="name" label="姓名" min-width="100" />
+              <el-table-column prop="student_no" label="学号" min-width="90" />
+              <el-table-column prop="group_name" label="班级" width="100" />
+              <el-table-column prop="gender" label="性别" width="80" />
+              <el-table-column prop="contact" label="联系方式" min-width="140" />
+              <el-table-column prop="parent_phone" label="家长联系方式" min-width="140" />
+              <el-table-column label="操作" width="170" fixed="right">
+                <template #default="{row}">
+                  <el-button size="small" @click="openEdit(row)">编辑</el-button>
+                  <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+
+            <TransitionGroup v-else name="stagger" tag="div" class="student-cards">
+              <div v-for="s in items" :key="s.id" class="card card-hover student-card">
+                <div class="student-card-header">
+                  <div class="student-avatar">{{ (s.name||'?')[0] }}</div>
+                  <div class="student-card-title">
+                    <span class="student-name">{{ s.name }}</span>
+                    <el-tag size="small" type="info">{{ s.group_name }}</el-tag>
+                  </div>
+                </div>
+                <div class="student-card-body">
+                  <div class="muted"><span class="label">学号</span>{{ s.student_no }}</div>
+                  <div class="muted"><span class="label">联系方式</span>{{ s.contact || '—' }}</div>
+                  <div class="muted"><span class="label">家长</span>{{ s.parent_name || '—' }} {{ s.parent_phone || '' }}</div>
+                </div>
+                <div class="student-card-footer">
+                  <el-button size="small" @click="openEdit(s)">编辑</el-button>
+                  <el-button size="small" type="danger" plain @click="remove(s)">删除</el-button>
+                </div>
+              </div>
+            </TransitionGroup>
+          </div>
+
+          <el-dialog v-model="dialogVisible" :title="dialogMode==='create'?'添加学生':'编辑学生'" width="520px">
+            <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
+              <div class="grid-2">
+                <el-form-item prop="name" label="姓名">
+                  <el-input v-model="form.name" placeholder="请输入姓名" />
+                </el-form-item>
+                <el-form-item prop="student_no" label="学号">
+                  <el-input v-model="form.student_no" placeholder="请输入学号" />
+                </el-form-item>
+              </div>
+              <div class="grid-2">
+                <el-form-item label="性别">
+                  <el-select v-model="form.gender" placeholder="请选择">
+                    <el-option label="男" value="男" />
+                    <el-option label="女" value="女" />
+                    <el-option label="未知" value="未知" />
+                  </el-select>
+                </el-form-item>
+                <el-form-item label="班级" prop="group_id">
+                  <el-select v-model="form.group_id" placeholder="请选择（需先创建班级）" clearable style="width:100%;">
+                    <el-option v-for="g in groups" :key="g.id" :label="g.name" :value="g.id" />
+                  </el-select>
+                </el-form-item>
+              </div>
+              <el-form-item label="联系方式">
+                <el-input v-model="form.contact" placeholder="手机号/备注…" />
+              </el-form-item>
+              <div class="grid-2">
+                <el-form-item label="家长姓名">
+                  <el-input v-model="form.parent_name" placeholder="可不填" />
+                </el-form-item>
+                <el-form-item label="家长联系方式">
+                  <el-input v-model="form.parent_phone" placeholder="可不填" />
+                </el-form-item>
+              </div>
+            </el-form>
+            <template #footer>
+              <el-button @click="dialogVisible=false">取消</el-button>
+              <el-button type="primary" :loading="loading" @click="submit">保存</el-button>
+            </template>
+          </el-dialog>
+
+          <el-dialog v-model="classDialogVisible" title="新建班级" width="400px">
+            <p class="muted">班级名称由您自定义，如：一班、二班、高一3班 等</p>
+            <el-input v-model="newClassName" placeholder="请输入班级名称" @keyup.enter="createClass" style="margin-top:12px;" />
+            <template #footer>
+              <el-button @click="classDialogVisible=false">取消</el-button>
+              <el-button type="primary" @click="createClass">创建</el-button>
+            </template>
+          </el-dialog>
+        `,
+      };
+
+      const AttendanceView = {
+        setup() {
+          const loading = ref(false);
+          const day = ref(new Date().toISOString().slice(0, 10));
+          const groupId = ref("");
+          const groups = ref([]);
+          const items = ref([]);
+          const statusOptions = ["出勤", "迟到", "早退", "请假", "旷课"];
+          const filterStatus = ref("");
+          const filtered = computed(() => {
+            if (!filterStatus.value) return items.value;
+            return items.value.filter((x) => x.status === filterStatus.value);
+          });
+
+          async function loadGroups() {
+            const r = await axios.get("/api/student-groups");
+            groups.value = r.data.data.items || [];
+          }
+          async function load() {
+            loading.value = true;
+            try {
+              await loadGroups();
+              const r = await axios.get("/api/attendance", { params: { day: day.value, group_id: groupId.value || undefined } });
+              items.value = r.data.data.items || [];
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+          }
+          async function save() {
+            loading.value = true;
+            try {
+              await axios.post("/api/attendance/mark", { day: day.value, items: items.value.map((x) => ({ student_id: x.id, status: x.status })) });
+              ElementPlus.ElMessage.success("保存成功");
+              await load();
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+          }
+          async function exportExcel() {
+            let url = "/api/attendance/export?day=" + encodeURIComponent(day.value);
+            if (groupId.value) url += "&group_id=" + groupId.value;
+            await downloadByUrl(url, "考勤管理模板.xlsx");
+          }
+
+          onMounted(load);
+          watch(day, load);
+          watch(groupId, load);
+          return { loading, day, groupId, groups, items, statusOptions, filterStatus, filtered, save, exportExcel };
+        },
+        template: `
+          <div class="card card-pad">
+            <div class="table-actions">
+              <div class="seg">
+                <el-date-picker v-model="day" type="date" value-format="YYYY-MM-DD" />
+                <el-select v-model="groupId" placeholder="按班级筛选" clearable style="width:140px;">
+                  <el-option v-for="g in groups" :key="g.id" :label="g.name" :value="String(g.id)" />
+                </el-select>
+                <el-select v-model="filterStatus" placeholder="按状态筛选" clearable style="width:140px;">
+                  <el-option v-for="s in statusOptions" :key="s" :label="s" :value="s" />
+                </el-select>
+                <span class="muted">默认出勤：未标记视为“出勤”</span>
+              </div>
+              <div class="tool-row">
+                <el-button @click="exportExcel">导出报表</el-button>
+                <el-button type="primary" :loading="loading" @click="save">保存</el-button>
+              </div>
+            </div>
+            <div style="height:12px;"></div>
+            <el-table :data="filtered" v-loading="loading" border empty-text="暂无数据">
+              <el-table-column prop="group_name" label="班级" width="100" />
+              <el-table-column prop="name" label="姓名" min-width="100" />
+              <el-table-column prop="student_no" label="学号" min-width="100" />
+              <el-table-column label="状态" min-width="220">
+                <template #default="{row}">
+                  <el-radio-group v-model="row.status" size="small">
+                    <el-radio-button v-for="s in statusOptions" :key="s" :label="s">{{ s }}</el-radio-button>
+                  </el-radio-group>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+        `,
+      };
+
+      const ScoresView = {
+        setup() {
+          const loading = ref(false);
+          const meta = reactive({ subjects: [] });
+          const exams = ref([]);
+          const examId = ref("");
+          const groupId = ref("");
+          const q = ref("");
+          const groups = ref([]);
+          const items = ref([]);
+          const stats = reactive({ count: 0, avg: 0, max: 0, min: 0, pass_rate: 0, distribution: [] });
+          const chartRef = ref(null);
+          let chart = null;
+
+          const dialogVisible = ref(false);
+          const scoreFormRef = ref();
+          const scoreForm = reactive({ exam_id: "", student_id: "", score: "" });
+          const students = ref([]);
+          const examFormVisible = ref(false);
+          const examFormRef = ref();
+          const examForm = reactive({ name: "", subject: "", exam_date: new Date().toISOString().slice(0, 10) });
+
+          async function loadMeta() {
+            const r = await axios.get("/api/meta");
+            meta.subjects = r.data.data.subjects || [];
+          }
+          async function loadExams() {
+            const r = await axios.get("/api/exams");
+            exams.value = r.data.data.items || [];
+          }
+          async function loadGroups() {
+            const r = await axios.get("/api/student-groups");
+            groups.value = r.data.data.items || [];
+          }
+          async function loadStudents() {
+            const r = await axios.get("/api/students");
+            students.value = r.data.data.items || [];
+          }
+
+          async function loadScores() {
+            loading.value = true;
+            try {
+              const r = await axios.get("/api/scores", { params: { exam_id: examId.value || undefined, group_id: groupId.value || undefined, q: q.value || undefined } });
+              items.value = r.data.data.items || [];
+              if (examId.value) {
+                const s = await axios.get("/api/scores/stats", { params: { exam_id: examId.value } });
+                Object.assign(stats, s.data.data);
+                renderChart();
+              } else {
+                Object.assign(stats, { count: 0, avg: 0, max: 0, min: 0, pass_rate: 0, distribution: [] });
+                if (chart) chart.destroy();
+              }
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+          }
+
+          function renderChart() {
+            const el = chartRef.value;
+            if (!el) return;
+            const labels = (stats.distribution || []).map((x) => x.range);
+            const data = (stats.distribution || []).map((x) => x.count);
+            if (chart) chart.destroy();
+            chart = new Chart(el, {
+              type: "bar",
+              data: { labels, datasets: [{ data, backgroundColor: "rgba(37, 99, 235, 0.65)" }] },
+              options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+            });
+          }
+
+          function openScoreDialog() {
+            scoreForm.exam_id = examId.value || "";
+            scoreForm.student_id = "";
+            scoreForm.score = "";
+            dialogVisible.value = true;
+          }
+          async function submitScore() {
+            await scoreFormRef.value.validate();
+            loading.value = true;
+            try {
+              await axios.post("/api/scores", { ...scoreForm });
+              ElementPlus.ElMessage.success("保存成功");
+              dialogVisible.value = false;
+              await loadScores();
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+          }
+          async function createExam() {
+            await examFormRef.value.validate();
+            loading.value = true;
+            try {
+              const r = await axios.post("/api/exams", { ...examForm });
+              ElementPlus.ElMessage.success("创建成功");
+              examFormVisible.value = false;
+              await loadExams();
+              examId.value = String(r.data.data.id);
+              await loadScores();
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+          }
+
+          async function downloadTemplate() {
+            await downloadByUrl("/api/scores/template", "成绩管理模板.xlsx");
+          }
+          async function importExcel(file) {
+            const fd = new FormData();
+            fd.append("file", file);
+            loading.value = true;
+            try {
+              const r = await axios.post("/api/scores/import", fd, { headers: { "Content-Type": "multipart/form-data" } });
+              const data = r.data.data;
+              const msg = `导入完成：写入 ${data.created} 条，跳过 ${data.skipped} 条`;
+              if (data.errors && data.errors.length) ElementPlus.ElMessage.warning(msg + `（有 ${data.errors.length} 条错误）`);
+              else ElementPlus.ElMessage.success(msg);
+              await loadExams();
+              await loadScores();
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+            return false;
+          }
+
+          onMounted(async () => {
+            await loadMeta();
+            await loadGroups();
+            await loadStudents();
+            await loadExams();
+            await loadScores();
+          });
+          watch(examId, loadScores);
+          watch(groupId, loadScores);
+
+          return {
+            loading,
+            meta,
+            exams,
+            examId,
+            groups,
+            groupId,
+            q,
+            items,
+            stats,
+            chartRef,
+            dialogVisible,
+            scoreFormRef,
+            scoreForm,
+            students,
+            examFormVisible,
+            examFormRef,
+            examForm,
+            loadScores,
+            openScoreDialog,
+            submitScore,
+            createExam,
+            downloadTemplate,
+            importExcel,
+          };
+        },
+        template: `
+          <div style="display:grid;grid-template-columns: 2fr 1fr;gap:12px;">
+            <div class="card card-pad">
+              <div class="table-actions">
+                <div class="seg" style="flex:1;min-width:280px;">
+                  <el-select v-model="examId" placeholder="选择考试（用于统计）" clearable style="width:200px;">
+                    <el-option v-for="e in exams" :key="e.id" :label="e.name + '（' + e.subject + '）'" :value="String(e.id)" />
+                  </el-select>
+                  <el-select v-model="groupId" placeholder="按班级筛选" clearable style="width:120px;">
+                    <el-option v-for="g in groups" :key="g.id" :label="g.name" :value="String(g.id)" />
+                  </el-select>
+                  <el-input v-model="q" placeholder="搜索姓名、学号…" clearable @keyup.enter="loadScores" style="max-width:260px;" />
+                  <el-button @click="loadScores">查询</el-button>
+                </div>
+                <div class="tool-row">
+                  <el-upload :show-file-list="false" :before-upload="importExcel" accept=".xlsx">
+                    <el-button>Excel 导入</el-button>
+                  </el-upload>
+                  <el-button @click="downloadTemplate">下载模板</el-button>
+                  <el-button @click="examFormVisible=true">创建考试</el-button>
+                  <el-button type="primary" @click="openScoreDialog">录入成绩</el-button>
+                </div>
+              </div>
+
+              <div style="height:12px;"></div>
+              <el-table :data="items" v-loading="loading" border empty-text="暂无数据">
+                <el-table-column prop="student_name" label="学生姓名" min-width="100" />
+                <el-table-column prop="student_no" label="学号" min-width="100" />
+                <el-table-column prop="group_name" label="班级" width="90" />
+                <el-table-column prop="exam_name" label="考试名称" min-width="120" />
+                <el-table-column prop="subject" label="科目" width="100" />
+                <el-table-column prop="score" label="分数" width="90" />
+                <el-table-column prop="exam_date" label="日期" width="120" />
+              </el-table>
+            </div>
+
+            <div class="card card-pad">
+              <div style="font-weight:800;">成绩分析</div>
+              <div style="height:10px;"></div>
+              <el-statistic title="及格率" :value="stats.pass_rate" suffix="%" />
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
+                <el-statistic title="平均分" :value="stats.avg" />
+                <el-statistic title="最高分" :value="stats.max" />
+                <el-statistic title="最低分" :value="stats.min" />
+                <el-statistic title="人数" :value="stats.count" />
+              </div>
+              <div style="height:14px;"></div>
+              <div style="font-weight:800;">分数分布</div>
+              <div style="height:220px;margin-top:8px;">
+                <canvas ref="chartRef"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <el-dialog v-model="dialogVisible" title="录入成绩" width="520px">
+            <el-form ref="scoreFormRef" :model="scoreForm" label-position="top" :rules="{
+              exam_id:[{required:true,message:'请选择考试',trigger:'change'}],
+              student_id:[{required:true,message:'请选择学生',trigger:'change'}],
+              score:[{required:true,message:'请输入分数',trigger:'blur'}]
+            }">
+              <el-form-item label="考试" prop="exam_id">
+                <el-select v-model="scoreForm.exam_id" placeholder="请选择" filterable>
+                  <el-option v-for="e in exams" :key="e.id" :label="e.name + '（' + e.subject + '）'" :value="String(e.id)" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="学生" prop="student_id">
+                <el-select v-model="scoreForm.student_id" placeholder="请选择" filterable>
+                  <el-option v-for="s in students" :key="s.id" :label="s.name + '（' + s.student_no + '）'" :value="String(s.id)" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="分数" prop="score">
+                <el-input v-model="scoreForm.score" placeholder="例如：95" />
+              </el-form-item>
+            </el-form>
+            <template #footer>
+              <el-button @click="dialogVisible=false">取消</el-button>
+              <el-button type="primary" :loading="loading" @click="submitScore">保存</el-button>
+            </template>
+          </el-dialog>
+
+          <el-dialog v-model="examFormVisible" title="创建考试" width="520px">
+            <el-form ref="examFormRef" :model="examForm" label-position="top" :rules="{
+              name:[{required:true,message:'请输入考试名称',trigger:'blur'}],
+              subject:[{required:true,message:'请选择科目',trigger:'change'}],
+              exam_date:[{required:true,message:'请选择日期',trigger:'change'}],
+            }">
+              <el-form-item label="考试名称" prop="name">
+                <el-input v-model="examForm.name" placeholder="例如：期中考试" />
+              </el-form-item>
+              <el-form-item label="科目" prop="subject">
+                <el-select v-model="examForm.subject" placeholder="请选择">
+                  <el-option v-for="s in meta.subjects" :key="s" :label="s" :value="s" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="日期" prop="exam_date">
+                <el-date-picker v-model="examForm.exam_date" type="date" value-format="YYYY-MM-DD" />
+              </el-form-item>
+            </el-form>
+            <template #footer>
+              <el-button @click="examFormVisible=false">取消</el-button>
+              <el-button type="primary" :loading="loading" @click="createExam">保存</el-button>
+            </template>
+          </el-dialog>
+        `,
+      };
+
+      const TodosView = {
+        setup() {
+          const loading = ref(false);
+          const day = ref(new Date().toISOString().slice(0, 10));
+          const items = ref([]);
+          const dialogVisible = ref(false);
+          const formRef = ref();
+          const form = reactive({ title: "", description: "", due_at: "", remind: true });
+
+          async function load() {
+            loading.value = true;
+            try {
+              const r = await axios.get("/api/todos", { params: { day: day.value } });
+              items.value = r.data.data.items || [];
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+          }
+          function open() {
+            form.title = "";
+            form.description = "";
+            form.due_at = day.value + " 09:00";
+            form.remind = true;
+            dialogVisible.value = true;
+          }
+          async function submit() {
+            await formRef.value.validate();
+            loading.value = true;
+            try {
+              await axios.post("/api/todos", { ...form });
+              ElementPlus.ElMessage.success("创建成功");
+              dialogVisible.value = false;
+              await load();
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+          }
+          async function toggle(row) {
+            await axios.put("/api/todos/" + row.id, { completed: !row.completed });
+            await load();
+          }
+          async function remove(row) {
+            await ElementPlus.ElMessageBox.confirm("确认删除该待办？", "二次确认", {
+              type: "warning",
+              confirmButtonText: "删除",
+              cancelButtonText: "取消",
+            });
+            await axios.delete("/api/todos/" + row.id);
+            ElementPlus.ElMessage.success("删除成功");
+            await load();
+          }
+          async function exportExcel() {
+            await downloadByUrl("/api/todos/export", "待办导出.xlsx");
+          }
+
+          let timer = null;
+          async function poll() {
+            try {
+              const r = await axios.get("/api/todos/due-soon", { params: { minutes: 3 } });
+              const due = r.data.data.items || [];
+              due.forEach((x) => {
+                ElementPlus.ElNotification({
+                  title: "待办提醒",
+                  message: `“${x.title}” 即将到期（${x.due_at}）`,
+                  type: "warning",
+                  duration: 6000,
+                });
+              });
+            } catch (_) {}
+          }
+          onMounted(() => {
+            load();
+            timer = setInterval(poll, 30 * 1000);
+          });
+          watch(day, load);
+          Vue.onBeforeUnmount(() => timer && clearInterval(timer));
+
+          return { loading, day, items, dialogVisible, formRef, form, load, open, submit, toggle, remove, exportExcel };
+        },
+        template: `
+          <div class="card card-pad">
+            <div class="table-actions">
+              <div class="seg">
+                <el-date-picker v-model="day" type="date" value-format="YYYY-MM-DD" />
+                <span class="muted">到期前 3 分钟会站内提醒（演示：30 秒轮询）</span>
+              </div>
+              <div class="tool-row">
+                <el-button @click="exportExcel">导出待办</el-button>
+                <el-button type="primary" @click="open">新建待办</el-button>
+              </div>
+            </div>
+            <div style="height:12px;"></div>
+            <el-table :data="items" v-loading="loading" border empty-text="暂无数据">
+              <el-table-column label="状态" width="90">
+                <template #default="{row}">
+                  <el-tag :type="row.completed ? 'success' : 'info'">{{ row.completed ? '已完成' : '未完成' }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column prop="title" label="标题" min-width="160" />
+              <el-table-column prop="due_at" label="到期时间" width="170" />
+              <el-table-column prop="description" label="描述" min-width="200" />
+              <el-table-column label="操作" width="190" fixed="right">
+                <template #default="{row}">
+                  <el-button size="small" @click="toggle(row)">{{ row.completed ? '设为未完成' : '设为已完成' }}</el-button>
+                  <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+
+          <el-dialog v-model="dialogVisible" title="新建待办" width="520px">
+            <el-form ref="formRef" :model="form" label-position="top" :rules="{
+              title:[{required:true,message:'请输入待办标题',trigger:'blur'}],
+              due_at:[{required:true,message:'请选择到期时间',trigger:'blur'}],
+            }">
+              <el-form-item label="标题" prop="title">
+                <el-input v-model="form.title" placeholder="例如：明天备课" />
+              </el-form-item>
+              <el-form-item label="描述">
+                <el-input v-model="form.description" type="textarea" :rows="2" placeholder="可选" />
+              </el-form-item>
+              <el-form-item label="到期时间" prop="due_at">
+                <el-input v-model="form.due_at" placeholder="格式：YYYY-MM-DD HH:MM" />
+              </el-form-item>
+              <el-form-item>
+                <el-switch v-model="form.remind" active-text="开启提醒" inactive-text="不提醒" />
+              </el-form-item>
+            </el-form>
+            <template #footer>
+              <el-button @click="dialogVisible=false">取消</el-button>
+              <el-button type="primary" :loading="loading" @click="submit">保存</el-button>
+            </template>
+          </el-dialog>
+        `,
+      };
+
+      const AiView = {
+        setup() {
+          const loading = ref(false);
+          const tools = ref([]);
+          const tool = ref("lesson_plan");
+          const prompt = ref("");
+          const output = ref("");
+          const history = ref([]);
+
+          async function loadTools() {
+            const r = await axios.get("/api/ai/tools");
+            tools.value = r.data.data.items || [];
+          }
+          async function loadHistory() {
+            const r = await axios.get("/api/ai/history", { params: { tool: tool.value } });
+            history.value = r.data.data.items || [];
+          }
+          async function generate() {
+            if (!prompt.value.trim()) return ElementPlus.ElMessage.warning("请输入需求");
+            loading.value = true;
+            try {
+              const r = await axios.post("/api/ai/generate", { tool: tool.value, prompt: prompt.value, params: {} });
+              output.value = r.data.data.content || "";
+              await loadHistory();
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+          }
+
+          onMounted(async () => {
+            await loadTools();
+            await loadHistory();
+          });
+          watch(tool, loadHistory);
+          return { loading, tools, tool, prompt, output, history, generate };
+        },
+        template: `
+          <div style="display:grid;grid-template-columns: 320px 1fr;gap:12px;">
+            <div class="card card-pad">
+              <div style="font-weight:900;">AI 教学工具</div>
+              <div style="height:10px;"></div>
+              <el-radio-group v-model="tool" style="display:flex;flex-direction:column;gap:8px;">
+                <el-radio v-for="t in tools" :key="t.key" :label="t.key">{{ t.name }}</el-radio>
+              </el-radio-group>
+              <div class="muted" style="margin-top:12px;">
+                
+              </div>
+            </div>
+            <div class="card card-pad">
+              <div class="table-actions">
+                <div style="font-weight:900;">生成参数</div>
+                <el-button type="primary" :loading="loading" @click="generate">立即生成</el-button>
+              </div>
+              <div style="height:10px;"></div>
+              <el-input v-model="prompt" type="textarea" :rows="3" placeholder="请输入要生成的主题或需求…" />
+              <div style="height:12px;"></div>
+              <el-divider content-position="left">生成结果</el-divider>
+              <el-input v-model="output" type="textarea" :rows="12" placeholder="生成内容会显示在这里" />
+              <div style="height:12px;"></div>
+              <el-divider content-position="left">历史记录</el-divider>
+              <el-timeline>
+                <el-timeline-item v-for="h in history" :key="h.id" :timestamp="h.created_at">
+                  <div style="font-weight:800;">{{ h.prompt }}</div>
+                </el-timeline-item>
+              </el-timeline>
+            </div>
+          </div>
+        `,
+      };
+
+      const SettingsView = {
+        setup() {
+          const loading = ref(false);
+          const meta = reactive({ subjects: [], grades: [] });
+          const me = reactive({ username: "", email: "", phone: "", subject: "", grade: "", bio: "", created_at: "", last_login_at: "" });
+          const records = ref([]);
+          const pwdRef = ref();
+          const pwd = reactive({ old_password: "", new_password: "" });
+
+          async function loadMeta() {
+            const r = await axios.get("/api/meta");
+            meta.subjects = r.data.data.subjects || [];
+            meta.grades = r.data.data.grades || [];
+          }
+          async function loadMe() {
+            const r = await axios.get("/api/me");
+            Object.assign(me, r.data.data);
+          }
+          async function loadRecords() {
+            const r = await axios.get("/api/account/login-records");
+            records.value = r.data.data.items || [];
+          }
+          async function saveProfile() {
+            loading.value = true;
+            try {
+              await axios.post("/api/account/profile", { subject: me.subject, grade: me.grade, bio: me.bio });
+              ElementPlus.ElMessage.success("保存成功");
+              await loadMe();
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+          }
+          async function changePassword() {
+            await pwdRef.value.validate();
+            loading.value = true;
+            try {
+              await axios.post("/api/account/password/change", { ...pwd });
+              ElementPlus.ElMessage.success("修改成功");
+              pwd.old_password = "";
+              pwd.new_password = "";
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+          }
+          async function exportData() {
+            await downloadByUrl("/api/account/export", "教师助手-数据备份.json");
+          }
+
+          onMounted(async () => {
+            await loadMeta();
+            await loadMe();
+            await loadRecords();
+          });
+
+          return { loading, meta, me, records, pwdRef, pwd, saveProfile, changePassword, exportData };
+        },
+        template: `
+          <div style="display:grid;grid-template-columns: 1.2fr 1fr;gap:12px;">
+            <div class="card card-pad">
+              <div style="font-weight:900;">个人信息设置</div>
+              <div style="height:12px;"></div>
+              <el-descriptions :column="2" border>
+                <el-descriptions-item label="用户名">{{ me.username }}</el-descriptions-item>
+                <el-descriptions-item label="注册时间">{{ me.created_at || '—' }}</el-descriptions-item>
+                <el-descriptions-item label="邮箱">{{ me.email }}</el-descriptions-item>
+                <el-descriptions-item label="最近登录">{{ me.last_login_at || '—' }}</el-descriptions-item>
+                <el-descriptions-item label="手机号">{{ me.phone }}</el-descriptions-item>
+                <el-descriptions-item label="—">—</el-descriptions-item>
+              </el-descriptions>
+              <div style="height:12px;"></div>
+              <div class="grid-2">
+                <el-form label-position="top" style="width:100%;">
+                  <el-form-item label="任教科目">
+                    <el-select v-model="me.subject" placeholder="请选择">
+                      <el-option v-for="s in meta.subjects" :key="s" :label="s" :value="s" />
+                    </el-select>
+                  </el-form-item>
+                </el-form>
+                <el-form label-position="top" style="width:100%;">
+                  <el-form-item label="年级">
+                    <el-select v-model="me.grade" placeholder="请选择">
+                      <el-option v-for="g in meta.grades" :key="g" :label="g" :value="g" />
+                    </el-select>
+                  </el-form-item>
+                </el-form>
+              </div>
+              <el-form label-position="top">
+                <el-form-item label="个人简介">
+                  <el-input v-model="me.bio" type="textarea" :rows="3" placeholder="介绍一下自己…" />
+                </el-form-item>
+              </el-form>
+              <div class="tool-row">
+                <el-button @click="exportData">数据导出备份</el-button>
+                <el-button type="primary" :loading="loading" @click="saveProfile">保存</el-button>
+              </div>
+            </div>
+
+            <div style="display:grid;gap:12px;">
+              <div class="card card-pad">
+                <div style="font-weight:900;">修改密码</div>
+                <div style="height:10px;"></div>
+                <el-form ref="pwdRef" :model="pwd" label-position="top" :rules="{
+                  old_password:[{required:true,message:'请输入原密码',trigger:'blur'}],
+                  new_password:[{required:true,message:'请输入新密码',trigger:'blur'},{min:6,message:'新密码至少 6 位',trigger:'blur'}],
+                }">
+                  <el-form-item label="原密码" prop="old_password">
+                    <el-input v-model="pwd.old_password" show-password />
+                  </el-form-item>
+                  <el-form-item label="新密码" prop="new_password">
+                    <el-input v-model="pwd.new_password" show-password />
+                  </el-form-item>
+                </el-form>
+                <el-button type="primary" :loading="loading" @click="changePassword">保存</el-button>
+              </div>
+
+              <div class="card card-pad">
+                <div style="font-weight:900;">最近登录记录</div>
+                <div style="height:10px;"></div>
+                <el-table :data="records" size="small" border height="240" empty-text="暂无数据">
+                  <el-table-column prop="login_at" label="时间" min-width="160" />
+                  <el-table-column prop="ip" label="IP" width="140" />
+                </el-table>
+              </div>
+            </div>
+          </div>
+        `,
+      };
+
+      const KnowledgeGraphView = {
+        setup() {
+          const loading = ref(false);
+          const searchQ = ref("");
+          const graphData = ref({ nodes: [], edges: [] });
+          const graphRef = ref(null);
+          let networkInstance = null; // 不使用 ref，避免 Vue 代理 vis-network 实例导致 "Private element" 报错
+          const extractVisible = ref(false);
+          const extractMode = ref("text"); // text | pdf | image
+          const extractText = ref("");
+          const extractFile = ref(null);
+          const extractLoading = ref(false);
+          const cardVisible = ref(false);
+          const cardNode = ref(null);
+          const highlightId = ref(null);
+          const selectedIds = ref([]);
+          const relLegend = [
+            { color: "#2563eb", label: "包含关系" },
+            { color: "#0ea5e9", label: "因果关系" },
+          ];
+
+          async function loadGraph() {
+            loading.value = true;
+            try {
+              const params = {};
+              if (searchQ.value) params.q = searchQ.value;
+              if (highlightId.value) params.highlight_id = highlightId.value;
+              const r = await axios.get("/api/kg/graph", { params });
+              graphData.value = r.data.data || { nodes: [], edges: [] };
+              renderGraph();
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              loading.value = false;
+            }
+          }
+
+          function renderGraph() {
+            const el = graphRef.value;
+            if (!el || !window.vis) return;
+            const g = graphData.value;
+            const rawNodes = JSON.parse(JSON.stringify(g.nodes || []));
+            const rawEdges = JSON.parse(JSON.stringify(g.edges || []));
+
+            const nodes = new vis.DataSet(
+              rawNodes.map((nd) => ({
+                id: nd.id,
+                label: nd.name,
+                title: nd.definition || nd.name,
+                color: nd.highlight ? { background: "#bfdbfe", border: "#2563eb" } : { background: "#eff6ff", border: "#3b82f6" },
+                font: { size: nd.highlight ? 16 : 14 },
+              }))
+            );
+            const edges = new vis.DataSet(
+              rawEdges.map((e) => ({
+                id: e.id,
+                from: e.from_id,
+                to: e.to_id,
+                label: e.rel_type || "包含关系",
+                color: { color: "#93c5fd" },
+              }))
+            );
+
+            if (networkInstance) {
+              networkInstance.setData({ nodes, edges });
+              selectedIds.value = [];
+              return;
+            }
+
+            const net = new vis.Network(el, { nodes, edges }, {
+              physics: { enabled: false },
+              layout: {
+                hierarchical: {
+                  enabled: true,
+                  direction: "UD",
+                  sortMethod: "directed",
+                  levelSeparation: 120,
+                  nodeSpacing: 80,
+                },
+              },
+              interaction: {
+                hover: true,
+                zoomView: true,
+                dragView: true,
+                dragNodes: true,
+                multiselect: true,
+                selectConnectedEdges: false,
+                selectionBox: true,
+              },
+              nodes: { shape: "dot", size: 20 },
+            });
+
+            net.on("click", (ev) => {
+              const nodeIds = ev.nodes;
+              if (nodeIds && nodeIds[0] && nodeIds.length === 1) {
+                const nd = rawNodes.find((x) => x.id === nodeIds[0]);
+                if (nd) {
+                  cardNode.value = nd;
+                  cardVisible.value = true;
+                }
+              }
+              selectedIds.value = net.getSelectedNodes() || [];
+            });
+
+            net.on("deselectNode", () => {
+              selectedIds.value = net.getSelectedNodes() || [];
+            });
+            net.on("selectNode", () => {
+              selectedIds.value = net.getSelectedNodes() || [];
+            });
+
+            net.on("select", () => { selectedIds.value = net.getSelectedNodes() || []; });
+
+            networkInstance = net;
+          }
+
+          async function deleteNode() {
+            if (!cardNode.value || !cardNode.value.id) return;
+            await ElementPlus.ElMessageBox.confirm("确定删除该知识点？相关连线会一并删除。", "删除确认", {
+              type: "warning",
+              confirmButtonText: "删除",
+              cancelButtonText: "取消",
+            });
+            try {
+              await axios.delete("/api/kg/nodes/" + cardNode.value.id);
+              ElementPlus.ElMessage.success("已删除");
+              cardVisible.value = false;
+              cardNode.value = null;
+              await loadGraph();
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            }
+          }
+
+          async function deleteSelected() {
+            const ids = selectedIds.value;
+            if (!ids || !ids.length) return;
+            await ElementPlus.ElMessageBox.confirm(`确定删除选中的 ${ids.length} 个知识点？`, "批量删除", {
+              type: "warning",
+              confirmButtonText: "删除",
+              cancelButtonText: "取消",
+            });
+            try {
+              await axios.post("/api/kg/nodes/batch-delete", { ids });
+              ElementPlus.ElMessage.success("已删除");
+              selectedIds.value = [];
+              await loadGraph();
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            }
+          }
+
+          function openExtract() {
+            extractVisible.value = true;
+            extractMode.value = "text";
+            extractText.value = "";
+            extractFile.value = null;
+          }
+
+          async function doExtract() {
+            if (extractMode.value === "text" && !extractText.value.trim()) {
+              ElementPlus.ElMessage.warning("请输入或粘贴文本内容");
+              return;
+            }
+            if ((extractMode.value === "pdf" || extractMode.value === "image") && !extractFile.value) {
+              ElementPlus.ElMessage.warning("请选择文件");
+              return;
+            }
+            extractLoading.value = true;
+            try {
+              let uploadId = null;
+              if (extractMode.value === "pdf" || extractMode.value === "image") {
+                const fd = new FormData();
+                fd.append("file", extractFile.value);
+                const up = await axios.post("/api/kg/upload", fd, { headers: { "Content-Type": "multipart/form-data" } });
+                uploadId = up.data.data.upload_id;
+              }
+              await axios.post("/api/kg/extract", {
+                text: extractMode.value === "text" ? extractText.value : "",
+                upload_id: uploadId,
+              });
+              ElementPlus.ElMessage.success("提取成功");
+              extractVisible.value = false;
+              await loadGraph();
+            } catch (err) {
+              ElementPlus.ElMessage.error(apiErrorMessage(err));
+            } finally {
+              extractLoading.value = false;
+            }
+          }
+
+          function onFileSelect(uploadFile) {
+            extractFile.value = uploadFile?.raw || null;
+          }
+
+          onMounted(loadGraph);
+          watch(searchQ, () => loadGraph());
+
+          return {
+            loading,
+            searchQ,
+            graphData,
+            graphRef,
+            extractVisible,
+            extractMode,
+            extractText,
+            extractFile,
+            extractLoading,
+            cardVisible,
+            cardNode,
+            relLegend,
+            loadGraph,
+            openExtract,
+            doExtract,
+            onFileSelect,
+            deleteNode,
+            deleteSelected,
+            selectedIds,
+          };
+        },
+        template: `
+          <div class="card card-pad">
+            <div class="table-actions">
+              <div class="seg" style="flex:1;">
+                <el-input v-model="searchQ" placeholder="搜索知识点…" clearable style="max-width:320px;" />
+                <span class="muted" style="margin-left:8px;">
+                  <span v-for="l in relLegend" :key="l.label" style="margin-right:12px;">
+                    <span :style="{display:'inline-block',width:10,height:10,borderRadius:5,backgroundColor:l.color,marginRight:4}"></span>{{ l.label }}
+                  </span>
+                </span>
+              </div>
+              <div class="tool-row">
+                <el-button v-if="selectedIds.length" type="danger" plain @click="deleteSelected">删除选中 ({{ selectedIds.length }})</el-button>
+                <el-button type="primary" @click="openExtract">提取知识点</el-button>
+              </div>
+            </div>
+            <div class="muted" style="font-size:12px;margin-bottom:8px;">Ctrl+点击多选，Ctrl+拖动框选；选中后点「删除选中」可批量删除</div>
+            <div ref="graphRef" style="height:420px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;"></div>
+            <div v-if="!graphData.nodes.length" class="muted" style="text-align:center;padding:40px 0;">
+              暂无知识图谱数据，请先点击「提取知识点」上传 PDF/图片 或粘贴文本。
+            </div>
+          </div>
+
+          <el-dialog v-model="extractVisible" title="提取知识点" width="560px">
+            <el-radio-group v-model="extractMode" style="margin-bottom:12px;">
+              <el-radio label="text">直接输入文本</el-radio>
+              <el-radio label="pdf">上传 PDF 课本</el-radio>
+              <el-radio label="image">上传课本图片</el-radio>
+            </el-radio-group>
+            <div v-if="extractMode==='text'">
+              <el-input v-model="extractText" type="textarea" :rows="8" placeholder="粘贴课本内容或知识点描述…" />
+            </div>
+            <div v-else>
+              <el-upload :auto-upload="false" :limit="1" :accept="extractMode==='pdf'?'.pdf':'image/*'" :on-change="onFileSelect">
+                <el-button>选择 {{ extractMode==='pdf'?'PDF':'图片' }} 文件</el-button>
+              </el-upload>
+              <div v-if="extractFile" class="muted" style="margin-top:8px;">已选：{{ extractFile?.name }}</div>
+            </div>
+            <template #footer>
+              <el-button @click="extractVisible=false">取消</el-button>
+              <el-button type="primary" :loading="extractLoading" @click="doExtract">开始分析提取</el-button>
+            </template>
+          </el-dialog>
+
+          <el-dialog v-model="cardVisible" title="知识卡片" width="480px">
+            <el-descriptions v-if="cardNode" :column="1" border>
+              <el-descriptions-item label="知识点">{{ cardNode.name }}</el-descriptions-item>
+              <el-descriptions-item label="所属章节">{{ cardNode.chapter || '—' }}</el-descriptions-item>
+              <el-descriptions-item label="定义">{{ cardNode.definition || '—' }}</el-descriptions-item>
+              <el-descriptions-item label="案例">{{ cardNode.examples || '—' }}</el-descriptions-item>
+              <el-descriptions-item label="备注">{{ cardNode.notes || '—' }}</el-descriptions-item>
+              <el-descriptions-item label="创建时间">{{ cardNode.created_at || '—' }}</el-descriptions-item>
+            </el-descriptions>
+            <template #footer>
+              <el-button type="danger" plain @click="deleteNode">删除该知识点</el-button>
+              <el-button @click="cardVisible=false">关闭</el-button>
+            </template>
+          </el-dialog>
+        `,
+      };
+
+      const Shell = {
+        setup() {
+          const me = reactive({ username: "" });
+          const pageTitle = computed(() => router.currentRoute.value.meta?.title || "教师助手");
+          async function loadMe() {
+            const r = await axios.get("/api/me");
+            me.username = r.data.data.username;
+          }
+          function logout() {
+            clearToken();
+            ElementPlus.ElMessage.success("已退出登录");
+            router.replace({ name: "auth" });
+          }
+          onMounted(loadMe);
+          return { me, pageTitle, logout };
+        },
+        template: `
+          <div class="app-shell">
+            <aside class="side">
+              <div class="side-brand">
+                <div class="dot"></div>
+                <div class="name">教师助手</div>
+              </div>
+              <div class="side-menu">
+                <el-menu :default-active="$route.name" @select="(k)=>$router.push({name:k})">
+                  <el-menu-item index="dashboard">仪表盘</el-menu-item>
+                  <el-menu-item index="students">学生管理</el-menu-item>
+                  <el-menu-item index="attendance">考勤管理</el-menu-item>
+                  <el-menu-item index="scores">成绩管理</el-menu-item>
+                  <el-menu-item index="ai">AI 教学助手</el-menu-item>
+                  <el-menu-item index="knowledge">知识图谱</el-menu-item>
+                  <el-menu-item index="todos">日历代办</el-menu-item>
+                  <el-menu-item index="settings">个人设置</el-menu-item>
+                </el-menu>
+              </div>
+              <div class="side-footer">
+                <el-button type="danger" plain style="width:100%;" @click="logout">退出登录</el-button>
+              </div>
+            </aside>
+            <main class="main">
+              <div class="topbar">
+                <div class="page-title">{{ pageTitle }}</div>
+                <div class="seg">
+                  <el-tag type="info">账号：{{ me.username || '—' }}</el-tag>
+                </div>
+              </div>
+              <div class="content">
+                <router-view />
+              </div>
+            </main>
+          </div>
+        `,
+      };
+
+      const routes = [
+        { path: "/auth", name: "auth", component: AuthView, meta: { title: "登录/注册" } },
+        {
+          path: "/",
+          component: Shell,
+          children: [
+            { path: "", redirect: { name: "dashboard" } },
+            { path: "dashboard", name: "dashboard", component: DashboardView, meta: { title: "仪表盘" } },
+            { path: "students", name: "students", component: StudentsView, meta: { title: "学生管理" } },
+            { path: "attendance", name: "attendance", component: AttendanceView, meta: { title: "考勤管理" } },
+            { path: "scores", name: "scores", component: ScoresView, meta: { title: "成绩管理" } },
+            { path: "ai", name: "ai", component: AiView, meta: { title: "AI 教学助手" } },
+            { path: "knowledge", name: "knowledge", component: KnowledgeGraphView, meta: { title: "知识图谱" } },
+            { path: "todos", name: "todos", component: TodosView, meta: { title: "日历代办" } },
+            { path: "settings", name: "settings", component: SettingsView, meta: { title: "个人设置" } },
+          ],
+        },
+        { path: "/:pathMatch(.*)*", redirect: { name: "dashboard" } },
+      ];
+
+      const router = createRouter({ history: createWebHashHistory(), routes });
+      router.beforeEach(async (to) => {
+        if (to.name === "auth") return true;
+        const token = getToken();
+        if (!token) return { name: "auth" };
+        try {
+          await axios.get("/api/me");
+          return true;
+        } catch (_) {
+          clearToken();
+          return { name: "auth" };
+        }
+      });
+
+      const ElementPlusZhCn = {
+        el: {
+          table: { emptyText: "暂无数据" },
+          select: { noData: "暂无数据", noMatch: "无匹配数据" },
+          pagination: { goto: "前往", pagesize: "条/页", total: "共 {total} 条", pageClassifier: "页", page: "页", prev: "上一页", next: "下一页" },
+          datepicker: { now: "此刻", today: "今天", cancel: "取消", clear: "清空", confirm: "确定" },
+          messagebox: { title: "提示", confirm: "确定", cancel: "取消" },
+        },
+      };
+      const app = createApp({ template: `<router-view />` });
+      app.use(router);
+      app.use(ElementPlus, { locale: ElementPlusZhCn });
+      if (window.ElementPlusIconsVue) {
+        for (const [key, component] of Object.entries(window.ElementPlusIconsVue)) {
+          app.component(key, component);
+        }
+      }
+      app.mount("#app");
+    </script>
+    {% endraw %}
+  </body>
+</html>
+
